@@ -1,0 +1,20 @@
+# Linux x86-64, CPython 3.10 and CUDA 12.8. Install system packages from the README.
+numpy==1.26.4
+scipy==1.15.3
+opencv-python-headless==4.11.0.86
+networkx==3.4.2
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.10.0+cu128
+torchvision==0.25.0+cu128
+timm>=1.0.17,<2
+safetensors
+pillow
+einops
+pycocotools
+psutil
+setuptools<81
+matplotlib
+PyYAML>=6,<7
+sam3 @ git+https://github.com/facebookresearch/sam3.git@931158ed160467ef343b345a2e7d6a413d61ac45
+warpconvnet @ https://github.com/NVlabs/WarpConvNet/releases/download/v1.8.2/warpconvnet-1.8.2%2Btorch2.10cu128-cp310-cp310-linux_x86_64.whl
+torch-scatter @ https://data.pyg.org/whl/torch-2.10.0%2Bcu128/torch_scatter-2.1.2%2Bpt210cu128-cp310-cp310-linux_x86_64.whl

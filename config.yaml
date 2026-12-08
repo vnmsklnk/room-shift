@@ -1,0 +1,38 @@
+detection:
+  # Minimum confidence for the first pass that matches moved objects.
+  motion: 0.65
+  # Minimum confidence when reconsidering moves missed by the first pass.
+  extra_motion: 0.58
+  # Reduction in the recovery threshold when the original location is poorly observed.
+  hidden_discount: 0.22
+  # Minimum disappearance score for marking a reference object as removed.
+  removal: 0.365
+  # Minimum visible fraction of the original object for treating its old location as observed.
+  minimum_source_visibility: 0.50
+
+  # Before accepting disputed moves, reserve likely new object locations.
+  reservation_reference: 0.78  # Minimum score for change-driven proposals.
+  reservation_revisit: 0.86    # Minimum score for proposals from the revisit inventory.
+  reservation_limit: 12        # Maximum number of reserved locations per pair.
+
+  # The final pass proposes additions after matching moved objects.
+  added_reference: 0.775       # Minimum score for change-driven proposals.
+  added_revisit: 0.87          # Minimum score for proposals from the revisit inventory.
+
+  extent_blend: 0.40     # Maximum weight given to observed extents when refining move boxes.
+  moved_scale: 1.0       # Multiplier for the final moved-object box dimensions.
+  addition_overlap: 0.72 # Suppress additions whose 3D IoU with a moved object exceeds this value.
+
+# Minimum relation scores. Higher values make edge prediction more selective.
+# left_right and front_behind govern directional edges. close_by governs proximity.
+# Both graph experiments use these values. The addition settings apply
+# whenever either endpoint is an added object.
+spatial_relations:
+  move:
+    left_right: 0.44
+    front_behind: 0.53
+    close_by: 0.32
+  addition:
+    left_right: 0.44
+    front_behind: 0.50
+    close_by: 0.48
