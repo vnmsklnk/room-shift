@@ -18,14 +18,22 @@ DETECTION_SCORES = (
     "added_reference",
     "added_revisit",
 )
-DETECTION_RATIOS = ("hidden_discount", "extent_blend", "addition_overlap")
+DETECTION_RATIOS = (
+    "hidden_discount",
+    "minimum_source_visibility",
+    "extent_blend",
+    "addition_overlap",
+)
+DEFAULT_MINIMUM_SOURCE_VISIBILITY = 0.50
 SPATIAL_MODES = ("move", "addition")
 SPATIAL_AXES = ("left_right", "front_behind", "close_by")
 
 
 def _fields(section, expected, label):
     if not isinstance(section, dict) or set(section) != set(expected):
-        raise ValueError(f"{label} must contain exactly these fields: {', '.join(expected)}")
+        raise ValueError(
+            f"{label} must contain exactly these fields: {', '.join(expected)}"
+        )
     return section
 
 
@@ -43,8 +51,13 @@ def load_settings():
         except yaml.YAMLError as exc:
             raise ValueError(f"Invalid YAML in {path}: {exc}") from exc
     settings = _fields(data, ("detection", "spatial_relations"), str(path))
-    detection = _fields(
-        settings["detection"],
+    detection = settings["detection"]
+    if isinstance(detection, dict):
+        detection.setdefault(
+            "minimum_source_visibility", DEFAULT_MINIMUM_SOURCE_VISIBILITY
+        )
+    _fields(
+        detection,
         (*DETECTION_SCORES, *DETECTION_RATIOS, "reservation_limit", "moved_scale"),
         "detection",
     )

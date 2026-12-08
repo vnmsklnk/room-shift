@@ -9,16 +9,96 @@ from scene_changes.features.proposals import iou
 from scene_changes.scd.assignment import allocate, cluster, room_problem
 from scene_changes.scd.gallery_decisions import confident_tracks, reference_scores
 from scene_changes.scd.mobility import mobility_class
+from scene_changes.settings import DEFAULT_MINIMUM_SOURCE_VISIBILITY
+
+# Initial motion hypotheses
+INVENTORY_MOBILITY_PRIOR_WEIGHT = 0.13
+DESTINATION_CLUSTER_IOU = 0.41
+JOINT_MOVE_SCORE_THRESHOLD = 0.67
+JOINT_REMOVAL_SCORE_THRESHOLD = 0.35
+JOINT_STAY_WEIGHT = 0.30
+JOINT_MOBILITY_WEIGHT = 0.18
+JOINT_REMOVAL_MARGIN_WEIGHT = 0.46
+CONFIDENT_BASE_TRACK_THRESHOLD = 0.79
+CONFIDENT_ALTERNATIVE_TRACK_THRESHOLD = 0.78
+PROTECTED_SOURCE_NEAR_FRACTION = 0.69
+PROTECTED_SOURCE_MAX_FREE_FRACTION = 0.16
+TRACK_DESTINATION_PRIOR_SCORE = 0.72
+MAX_INVENTORY_DESTINATIONS = 3
+MIN_SUPPORT_DISPLACEMENT_M = 0.11
+SUPPORT_DESTINATION_PRIOR_SCORE = 0.64
+DESTINATION_VOTE_IOU = 0.38
+IDENTITY_ALIGNMENT_IOU_TARGET = 0.49
+REFERENCE_HYPOTHESIS_IOU = 0.28
+MOTION_SIZE_TARGET_M = 0.50
+MASK_ANCHOR_IOU = 0.27
+
+# Motion selection
+MOTION_IDENTITY_BASELINE = 0.40
+MOTION_TRACK_BONUS = 0.10
+MOTION_JOINT_ASSIGNMENT_BONUS = 0.08
+MOTION_OCCUPANCY_PENALTY = 0.085
+MOTION_SOURCE_IOU = 0.70
+MOTION_STATIONARY_EVIDENCE_PENALTY = 0.075
+
+# Matching the inventory to reference objects
+INVENTORY_DUPLICATE_IOU = 0.46
+INVENTORY_UNMATCHED_SCORE = 0.55
+INVENTORY_VISIBILITY_TARGET = 0.72
+OLD_BOX_OVERLAP_TARGET = 0.57
+OLD_OWNER_FRACTION_TARGET = 0.62
+OLD_SEMANTIC_MATCH_TARGET = 0.40
+SAM_CONFIDENCE_TARGET = 0.48
+
+# Ranking additions against the inventory
+ARRIVAL_VISIBILITY_TARGET = 0.52
+MIN_SAM_CONFIDENCE_FOR_BOX_BLEND = 0.30
+SAM_BOX_BLEND_WEIGHT = 0.22
+FULL_BOX_BLEND_WEIGHT = 0.15
+MIN_ARRIVAL_PROPOSAL_SCORE = 0.55
+MAX_ARRIVAL_PROPOSALS = 45
+ARRIVAL_PROPOSAL_DUPLICATE_IOU = 0.42
+ARRIVAL_INVENTORY_MATCH_IOU = 0.20
+ARRIVAL_INVENTORY_IOU_TARGET = 0.55
+ARRIVAL_INVENTORY_SCORE_BASELINE = 0.63
+ARRIVAL_INVENTORY_MATCH_BONUS = 0.025
+ARRIVAL_INVENTORY_BOX_BLEND_WEIGHT = 0.24
+UNMATCHED_ARRIVAL_PENALTY = 0.15
+ARRIVAL_UNLISTED_WEIGHT = 0.10
+ARRIVAL_UNLISTED_BASELINE = 0.30
+
+# Resolving move and addition conflicts
+COMPETING_ARRIVAL_IOU = 0.42
+CONFLICT_IDENTITY_WEIGHT = 0.27
+CONFLICT_TRACK_WEIGHT = 0.07
+ARRIVAL_MOVE_DUPLICATE_IOU = 0.52
+FINAL_ARRIVAL_DUPLICATE_IOU = 0.33
 
 
-def prepare(scene, space, graph):
-    source = reference_scores(scene["objects"], 0.13)
+def prepare(
+    scene, space, graph, *, minimum_source_visibility=DEFAULT_MINIMUM_SOURCE_VISIBILITY
+):
+    source = reference_scores(
+        scene["objects"],
+        INVENTORY_MOBILITY_PRIOR_WEIGHT,
+        minimum_source_visibility=minimum_source_visibility,
+    )
     masks = space["candidates"]
     bb = np.array([p["box"] for p in masks]).reshape(-1, 6)
-    room = room_problem(scene)
-    initial = allocate(room, cluster(room, 0.41), 0.67, 0.35, 0.30, 0.18, 0.46)
+    room = room_problem(scene, minimum_source_visibility=minimum_source_visibility)
+    initial = allocate(
+        room,
+        cluster(room, DESTINATION_CLUSTER_IOU),
+        JOINT_MOVE_SCORE_THRESHOLD,
+        JOINT_REMOVAL_SCORE_THRESHOLD,
+        JOINT_STAY_WEIGHT,
+        JOINT_MOBILITY_WEIGHT,
+        JOINT_REMOVAL_MARGIN_WEIGHT,
+    )
     joint = {r["reference_id"]: r["bbox"] for r in initial}
-    strict = confident_tracks(source, 0.79, 0.78)
+    strict = confident_tracks(
+        source, CONFIDENT_BASE_TRACK_THRESHOLD, CONFIDENT_ALTERNATIVE_TRACK_THRESHOLD
+    )
     kept = {r["reference_id"]: r["bbox"] for r in strict}
     index = {p["obj"]["oid"]: i for i, p in enumerate(source)}
     observed = [p["obj"]["evidence"] for p in source]
@@ -38,15 +118,15 @@ def prepare(scene, space, graph):
         if (
             obj["semantic"] in STATIC
             or obj["track"].get("flow") == "same"
-            or observed[i]["near"] > 0.69
-            and observed[i]["free"] < 0.16
+            or observed[i]["near"] > PROTECTED_SOURCE_NEAR_FRACTION
+            and observed[i]["free"] < PROTECTED_SOURCE_MAX_FREE_FRACTION
         ):
             protected = np.maximum(protected, loc * (0.45 + 0.55 * affinity[i]))
         offers = [(h["box"], h["kind"], v, h) for v, h in row["rank"]]
         for prefix, nom in [("track", kept), ("shared", joint)]:
             if k in nom:
-                offers.append((nom[k], prefix, 0.72, {}))
-        for h in s.get("choices", [])[:3]:
+                offers.append((nom[k], prefix, TRACK_DESTINATION_PRIOR_SCORE, {}))
+        for h in s.get("choices", [])[:MAX_INVENTORY_DESTINATIONS]:
             j = h["index"]
             offers.append((bb[j].tolist(), "network", h["score"], {}))
         entries.append(
@@ -56,7 +136,7 @@ def prepare(scene, space, graph):
                 label=obj["semantic"],
                 seen=obj["seen"],
                 gone=row["missing"],
-                eligible=obj["seen"] >= 0.5,
+                eligible=obj["seen"] >= minimum_source_visibility,
                 offers=offers,
                 original=np.asarray(old),
                 size=refsize[1],
@@ -92,11 +172,13 @@ def prepare(scene, space, graph):
         old = original[j]
         new = np.asarray(kept[int(b)])
         delta = (new[:3] + new[3:] - old[:3] - old[3:]) / 2
-        if np.linalg.norm(delta) < 0.11:
+        if np.linalg.norm(delta) < MIN_SUPPORT_DISPLACEMENT_M:
             continue
         child = original[i]
         bound = child + np.tile(delta, 2)
-        entries[i]["offers"].append((bound.tolist(), "support", 0.64, {}))
+        entries[i]["offers"].append(
+            (bound.tolist(), "support", SUPPORT_DESTINATION_PRIOR_SCORE, {})
+        )
     for i, p in enumerate(entries):
         candidates = []
         bxs = np.array([o[0] for o in p["offers"]]).reshape(-1, 6)
@@ -105,7 +187,7 @@ def prepare(scene, space, graph):
             b = np.array(b)
             ov = overlaps(b, bb)
             votes = overlaps(b, bxs)
-            near = votes > 0.38
+            near = votes > DESTINATION_VOTE_IOU
             loc = iou(b, p["original"])
             kindvotes = set(kinds[near])
             track = int("track" in kindvotes)
@@ -115,9 +197,17 @@ def prepare(scene, space, graph):
             j = int(ov.argmax()) if len(ov) else None
             s = masks[j] if j is not None else {}
             align = float(ov[j]) if j is not None else 0
-            identity = min(1.0, align / 0.49) * affinity[i, j] if j is not None else 0.0
+            identity = (
+                min(1.0, align / IDENTITY_ALIGNMENT_IOU_TARGET) * affinity[i, j]
+                if j is not None
+                else 0.0
+            )
             ref = scene["objects"][i]
-            hs = [h for h in ref["hypotheses"] if iou(b, np.array(h["box"])) > 0.28]
+            hs = [
+                h
+                for h in ref["hypotheses"]
+                if iou(b, np.array(h["box"])) > REFERENCE_HYPOTHESIS_IOU
+            ]
             appearance = max((h["sim"] for h in hs), default=0)
             fit = max((h["fit"] for h in hs), default=0)
             trusted = float(track or p["row"]["trusted"] and base)
@@ -133,7 +223,9 @@ def prepare(scene, space, graph):
                 + 0.045 * support
                 + 0.06 * (not p["eligible"])
             )
-            q += 0.07 * max(0.0, p["mobility"]) + 0.04 * min(1, p["size"] / 0.50)
+            q += 0.07 * max(0.0, p["mobility"]) + 0.04 * min(
+                1, p["size"] / MOTION_SIZE_TARGET_M
+            )
             if kind == "track":
                 q += 0.016
             if kind == "shared":
@@ -168,7 +260,7 @@ def prepare(scene, space, graph):
                     align=align,
                     quality=s.get("score", 0.0),
                     mask=s,
-                    anchor=(j if j is not None and align > 0.27 else -1),
+                    anchor=(j if j is not None and align > MASK_ANCHOR_IOU else -1),
                     source_score=old_conf,
                 )
             )
@@ -182,18 +274,21 @@ def choose_motion(entries, threshold, contrast):
         e = p["raw"]["evidence"]
         choices = []
         for h in p["candidates"]:
-            score = h["q"] + contrast * (h["identity"] - 0.40) * p["rep"]
+            score = (
+                h["q"]
+                + contrast * (h["identity"] - MOTION_IDENTITY_BASELINE) * p["rep"]
+            )
             score += (
-                0.10 * h["track"]
-                + 0.08 * h["shared"]
-                - 0.085 * h["old"] * (1 - h["local"])
+                MOTION_TRACK_BONUS * h["track"]
+                + MOTION_JOINT_ASSIGNMENT_BONUS * h["shared"]
+                - MOTION_OCCUPANCY_PENALTY * h["old"] * (1 - h["local"])
             )
             if (
-                h["local"] > 0.70
+                h["local"] > MOTION_SOURCE_IOU
                 and p["raw"]["track"].get("flow") != "moved"
                 and p["raw"]["track"].get("advice") != "rotated"
             ):
-                score -= 0.075 * e["near"]
+                score -= MOTION_STATIONARY_EVIDENCE_PENALTY * e["near"]
             choices.append((score, h))
         score, h = max(choices, key=lambda a: a[0])
         if score >= threshold:
@@ -211,13 +306,18 @@ def catalogue(entries, bb, aff, space):
     order = np.argsort(-quality)
     keep = []
     for j in order:
-        if not keep or overlaps(bb[j], bb[keep]).max() < 0.46:
+        if not keep or overlaps(bb[j], bb[keep]).max() < INVENTORY_DUPLICATE_IOU:
             keep.append(j)
     rank = aff.copy()
     for i, p in enumerate(entries):
         rank[i] += 0.15 * p["old"] + 0.035 * quality
     rr, cc = linear_sum_assignment(
-        np.column_stack((rank[:, keep], np.full((len(entries), len(entries)), 0.55))),
+        np.column_stack(
+            (
+                rank[:, keep],
+                np.full((len(entries), len(entries)), INVENTORY_UNMATCHED_SCORE),
+            )
+        ),
         maximize=True,
     )
     occupied = np.zeros(len(masks))
@@ -234,20 +334,20 @@ def catalogue(entries, bb, aff, space):
             0.31 * s["free"]
             + 0.23 * s["new"]
             + 0.22 * (1 - s["same"])
-            + 0.14 * min(1.0, s["seen"] / 0.72)
+            + 0.14 * min(1.0, s["seen"] / INVENTORY_VISIBILITY_TARGET)
             + 0.10 * (1 - s["structure"])
         )
         inv = (
-            0.31 * (1 - min(1, s["over"] / 0.57))
-            + 0.25 * (1 - min(1, s["owner"] / 0.62))
-            + 0.19 * (1 - min(1, s["sem"] / 0.40))
+            0.31 * (1 - min(1, s["over"] / OLD_BOX_OVERLAP_TARGET))
+            + 0.25 * (1 - min(1, s["owner"] / OLD_OWNER_FRACTION_TARGET))
+            + 0.19 * (1 - min(1, s["sem"] / OLD_SEMANTIC_MATCH_TARGET))
             + 0.25 * (1 - occupied[j])
         )
         obj = (
             0.47 * s["score"]
             + 0.17 * s["quality"]
             + 0.18 * s["plausible"]
-            + 0.18 * min(1, s["sam"] / 0.48)
+            + 0.18 * min(1, s["sam"] / SAM_CONFIDENCE_TARGET)
         )
         persist = (
             0.28 * s["unlisted"] + 0.24 * (1 - s["known"]) + 0.23 * inv + 0.25 * obj
@@ -282,32 +382,48 @@ def ranked_arrivals(proposals, bb, inventory, mode, gain, scale):
             )
         else:
             raise ValueError(f"Unknown arrival ranking: {mode}")
-        return v - 0.22 * max(0, 0.52 - s["seen"]) - 0.15 * s["structure"]
+        return (
+            v
+            - 0.22 * max(0, ARRIVAL_VISIBILITY_TARGET - s["seen"])
+            - 0.15 * s["structure"]
+        )
 
     for s, b in zip(inventory, bb):
         value = rank(s)
         full = np.array(s["full"])
         mask = np.array(s["samfull"])
         src = b.copy()
-        if s["sam"] > 0.30:
-            src += 0.22 * (mask - b)
-        src += 0.15 * (full - b)
+        if s["sam"] > MIN_SAM_CONFIDENCE_FOR_BOX_BLEND:
+            src += SAM_BOX_BLEND_WEIGHT * (mask - b)
+        src += FULL_BOX_BLEND_WEIGHT * (full - b)
         side = 0.5 * (scale - 1) * (src[3:] - src[:3])
         result.append((value, src + np.r_[-side, side], s["name"], False))
     for v, b, n in proposals:
-        if v < 0.55 or len(kept) >= 45:
+        if v < MIN_ARRIVAL_PROPOSAL_SCORE or len(kept) >= MAX_ARRIVAL_PROPOSALS:
             break
-        if kept and overlaps(b, np.asarray(kept)).max() > 0.42:
+        if (
+            kept
+            and overlaps(b, np.asarray(kept)).max() > ARRIVAL_PROPOSAL_DUPLICATE_IOU
+        ):
             continue
         kept.append(b)
         ov = overlaps(b, bb)
         j = int(ov.argmax()) if len(ov) else None
-        if j is not None and ov[j] > 0.20:
+        if j is not None and ov[j] > ARRIVAL_INVENTORY_MATCH_IOU:
             s = inventory[j]
-            v += gain * (min(1.0, ov[j] / 0.55) * (rank(s) - 0.63)) + 0.025 * gain
-            b = b + 0.24 * min(1.0, ov[j] / 0.55) * (bb[j] - b)
+            v += (
+                gain
+                * (
+                    min(1.0, ov[j] / ARRIVAL_INVENTORY_IOU_TARGET)
+                    * (rank(s) - ARRIVAL_INVENTORY_SCORE_BASELINE)
+                )
+                + ARRIVAL_INVENTORY_MATCH_BONUS * gain
+            )
+            b = b + ARRIVAL_INVENTORY_BOX_BLEND_WEIGHT * min(
+                1.0, ov[j] / ARRIVAL_INVENTORY_IOU_TARGET
+            ) * (bb[j] - b)
         else:
-            v -= 0.15 * gain
+            v -= UNMATCHED_ARRIVAL_PENALTY * gain
         d = 0.5 * (scale - 1) * (b[3:] - b[:3])
         result.append((v, b + np.r_[-d, d], n, True))
     if mode == "strong" and len(bb):
@@ -317,8 +433,10 @@ def ranked_arrivals(proposals, bb, inventory, mode, gain, scale):
         for i, (score, box, name, anchor) in enumerate(result):
             overlap = overlaps(box, bb)
             j = int(overlap.argmax())
-            if overlap[j] > 0.20:
-                score += 0.10 * (inventory[j]["unlisted"] - 0.30)
+            if overlap[j] > ARRIVAL_INVENTORY_MATCH_IOU:
+                score += ARRIVAL_UNLISTED_WEIGHT * (
+                    inventory[j]["unlisted"] - ARRIVAL_UNLISTED_BASELINE
+                )
                 result[i] = score, box, name, anchor
     return sorted(result, key=lambda p: -p[0])
 
@@ -334,12 +452,14 @@ def events(picked, rows, ath, extra, priority, quota=None):
     used = []
     for p, h, v in sorted(picked, key=lambda r: -r[2]):
         ov = overlaps(h["box"], boxes)
-        m = ov > 0.42
+        m = ov > COMPETING_ARRIVAL_IOU
         if (
             m.any()
             and priority > 0
             and scores[m].max() + priority
-            > v + 0.27 * h["identity"] + 0.07 * h["track"]
+            > v
+            + CONFLICT_IDENTITY_WEIGHT * h["identity"]
+            + CONFLICT_TRACK_WEIGHT * h["track"]
         ):
             continue
         used.append(h["box"])
@@ -356,9 +476,9 @@ def events(picked, rows, ath, extra, priority, quota=None):
     boxes = []
     for v, b, n, a in candidates:
         if (
-            overlaps(b, occupied).max(initial=0.0) > 0.52
+            overlaps(b, occupied).max(initial=0.0) > ARRIVAL_MOVE_DUPLICATE_IOU
             or boxes
-            and overlaps(b, np.array(boxes)).max() > 0.33
+            and overlaps(b, np.array(boxes)).max() > FINAL_ARRIVAL_DUPLICATE_IOU
         ):
             continue
         boxes.append(b)

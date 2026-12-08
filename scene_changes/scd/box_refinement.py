@@ -4,6 +4,13 @@ import numpy as np
 
 from scene_changes.features.observed_scene import overlaps
 
+SAM_CONFIDENCE_TARGET = 0.48
+MIN_REFINEMENT_EXTENT_M = 0.02
+MIN_REFINEMENT_IOU = 0.17
+REFINEMENT_IOU_TARGET = 0.55
+ORIGINAL_BOX_SIZE_WEIGHT = 0.65
+OBSERVED_BOX_SIZE_WEIGHT = 0.35
+
 
 def finalize(source, arrivals, scene, space, blend, scale, exclusion):
     masks = space["candidates"]
@@ -13,7 +20,7 @@ def finalize(source, arrivals, scene, space, blend, scale, exclusion):
             0.50 * p["score"]
             + 0.22 * p["quality"]
             + 0.18 * p["plausible"]
-            + 0.10 * min(1, p["sam"] / 0.48)
+            + 0.10 * min(1, p["sam"] / SAM_CONFIDENCE_TARGET)
             for p in masks
         ]
     )
@@ -28,18 +35,22 @@ def finalize(source, arrivals, scene, space, blend, scale, exclusion):
         p = info[k]
         b = np.array(e["bbox"])
         old = np.asarray(p["original"])
-        original_size = np.sort(np.maximum(old[3:] - old[:3], 0.02))
+        original_size = np.sort(np.maximum(old[3:] - old[:3], MIN_REFINEMENT_EXTENT_M))
         ov = overlaps(b, sb)
-        ss = np.sort(np.maximum(sb[:, 3:] - sb[:, :3], 0.02))
+        ss = np.sort(np.maximum(sb[:, 3:] - sb[:, :3], MIN_REFINEMENT_EXTENT_M))
         shape = np.exp(-np.abs(np.log(ss / original_size)).mean(1))
         match = ov * (0.38 + 0.32 * quality + 0.30 * shape)
-        if len(ov) and ov.max() > 0.17:
+        if len(ov) and ov.max() > MIN_REFINEMENT_IOU:
             j = match.argmax()
             target = sb[j]
-            w = blend * min(1.0, ov[j] / 0.55) * (0.48 + 0.52 * quality[j])
-            d = np.maximum(target[3:] - target[:3], 0.02)
+            w = (
+                blend
+                * min(1.0, ov[j] / REFINEMENT_IOU_TARGET)
+                * (0.48 + 0.52 * quality[j])
+            )
+            d = np.maximum(target[3:] - target[:3], MIN_REFINEMENT_EXTENT_M)
             size = b[3:] - b[:3]
-            size = 0.65 * size + 0.35 * d
+            size = ORIGINAL_BOX_SIZE_WEIGHT * size + OBSERVED_BOX_SIZE_WEIGHT * d
             c = (target[3:] + target[:3]) * 0.5
             target = np.r_[c - size / 2, c + size / 2]
             b = b + w * (target - b)

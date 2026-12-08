@@ -5,6 +5,23 @@ import numpy as np
 from scene_changes.data import STATIC
 from scene_changes.features.observed_scene import overlaps
 
+# Alternative move hypotheses
+RECOVERY_SIZE_TARGET_M = 0.57
+STATIONARY_SOURCE_IOU = 0.70
+STATIONARY_SOURCE_PENALTY = 0.10
+BASE_TRACK_RECOVERY_BONUS = 0.012
+
+# Conflict penalties and score adjustments
+CLAIMED_MOVE_PENALTY = 0.12
+CLAIMED_MOVE_IOU_BASELINE = 0.22
+CLAIMED_MOVE_IOU_RANGE = 0.78
+RESERVED_ADDITION_PENALTY = 0.10
+RESERVED_ADDITION_IOU_BASELINE = 0.25
+RESERVED_ADDITION_IOU_RANGE = 0.75
+RECOVERY_SIZE_BASELINE = 0.42
+RECOVERY_RIGID_FIT_WEIGHT = 0.11
+RECOVERY_OCCUPANCY_PENALTY = 0.05
+
 
 def alternatives(entries):
     rows = {}
@@ -24,14 +41,14 @@ def alternatives(entries):
             )
             confidence += (
                 0.11 * p["mobility"]
-                + 0.07 * min(1, p["size"] / 0.57)
+                + 0.07 * min(1, p["size"] / RECOVERY_SIZE_TARGET_M)
                 + 0.08 * (state.get("flow") == "moved")
                 + 0.045 * (state.get("advice") in ("target", "rotated"))
             )
-            if h["local"] > 0.70 and state.get("flow") == "same":
-                confidence -= 0.10
+            if h["local"] > STATIONARY_SOURCE_IOU and state.get("flow") == "same":
+                confidence -= STATIONARY_SOURCE_PENALTY
             if h["kind"] == "base":
-                confidence += 0.012
+                confidence += BASE_TRACK_RECOVERY_BONUS
             rank.append((confidence, h["box"], h))
         rows[p["id"]] = sorted(rank, key=lambda x: -x[0])
     return rows
@@ -55,11 +72,22 @@ def recover(initial, entries, opts, threshold, unseen, visible, size_bias):
         for s, b, h in ranking:
             occupied = overlaps(b, targets).max(initial=0.0)
             new = overlaps(b, ab).max(initial=0.0)
-            penalty = 0.12 * max(0.0, (occupied - 0.22) / 0.78) + 0.10 * max(
-                0.0, (new - 0.25) / 0.75
+            penalty = CLAIMED_MOVE_PENALTY * max(
+                0.0, (occupied - CLAIMED_MOVE_IOU_BASELINE) / CLAIMED_MOVE_IOU_RANGE
+            ) + RESERVED_ADDITION_PENALTY * max(
+                0.0,
+                (new - RESERVED_ADDITION_IOU_BASELINE) / RESERVED_ADDITION_IOU_RANGE,
             )
-            score = s - penalty + size_bias * (min(1, p["size"] / 0.57) - 0.42)
-            score += 0.11 * h["fit"] - 0.05 * h["old"]
+            score = (
+                s
+                - penalty
+                + size_bias
+                * (min(1, p["size"] / RECOVERY_SIZE_TARGET_M) - RECOVERY_SIZE_BASELINE)
+            )
+            score += (
+                RECOVERY_RIGID_FIT_WEIGHT * h["fit"]
+                - RECOVERY_OCCUPANCY_PENALTY * h["old"]
+            )
             alts.append((score, b))
         score, b = max(alts, key=lambda a: a[0])
         if (

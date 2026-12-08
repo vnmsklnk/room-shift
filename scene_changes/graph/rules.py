@@ -28,6 +28,47 @@ from scene_changes.settings import SPATIAL_AXES, load_settings
 
 STRUCTURE = {"floor", "wall", "ceiling"}
 
+# Visibility and surface geometry
+REGION_BOX_TRIM_QUANTILE = 0.001
+REGION_BOX_PADDING_M = 0.005
+MIN_VISIBILITY_HIT_COUNT = 10
+MIN_VISIBILITY_NEAR_FRACTION = 0.05
+VISIBILITY_WITH_DEPTH_HITS = 0.68
+SURFACE_REGION_MIN_IOU = 0.20
+SURFACE_REGION_RELATIVE_IOU = 0.70
+SURFACE_REGION_IOU_EXPONENT = 4
+STRONG_TEMPLATE_FIT = 0.5
+VISIBILITY_WITH_STRONG_TEMPLATE = 0.8
+WEAK_TEMPLATE_FIT = 0.14
+WEAK_TEMPLATE_COVERAGE = 0.10
+WEAK_TEMPLATE_VISIBILITY_SCALE = 0.5
+
+# Support relations
+FOOTPRINT_SAMPLE_FRACTIONS = (0.18, 0.5, 0.82)
+FOOTPRINT_CONTACT_SCALE_M = (0.10, 0.10, 0.12)
+MAX_SUPPORT_GAP_M = 0.44
+SUPPORT_HEIGHT_DECAY_M = 0.11
+SIBLING_HEIGHT_DECAY_M = 0.12
+SIBLING_HORIZONTAL_DECAY_M = 0.45
+MATCHED_SUPPORT_GAP_DECAY_M = 0.14
+SUPPORT_GAP_DECAY_M = 0.10
+REVIEWED_SUPPORT_SCORE_MULTIPLIER = 1.70
+MIN_SUPPORT_SCORE = 0.16
+FRAGMENT_SUPPORT_CONFIDENCE_SCALE = 0.60
+CONFIRMED_SUPPORT_MIN_CONFIDENCE = 0.92
+MIN_ADDITION_SUPPORT_VOTES = 2
+MIN_SUPPORT_EDGE_VISIBILITY = 0.18
+MAX_SUPPORT_HEIGHT_SHIFT_M = 0.18
+
+# Direction and proximity
+DIRECTION_GAP_TARGET_M = 1
+FLOOR_SUPPORT_DISTANCE_DECAY_M = 1.1
+ADDED_OBJECT_UNCERTAINTY_SCALE = (0.65, 0.65, 3.0)
+BOUNDS_SPATIAL_SIGMA_M = 0.055
+SURFACE_SPATIAL_SIGMA_M = 0.05
+MAX_REFERENCE_HEIGHT_SHIFT_M = 0.20
+REFERENCE_HEIGHT_SPATIAL_SIGMA_M = 0.035
+
 
 def geometry(row):
     ref, rev = row["reference"], row["revisit"]
@@ -43,7 +84,9 @@ def geometry(row):
         else {}
     )
     masks = regions(rev, points)[0]
-    boxes = np.array([bbox(points[m], 0.001, 0.005) for m in masks]).reshape(-1, 6)
+    boxes = np.array(
+        [bbox(points[m], REGION_BOX_TRIM_QUANTILE, REGION_BOX_PADDING_M) for m in masks]
+    ).reshape(-1, 6)
     tree = cKDTree(points)
     bounds, surfaces, visible = {}, {}, {}
     for node in row["nodes"]:
@@ -57,8 +100,11 @@ def geometry(row):
                 continue
             strength = max(ev["near"], ev["coverage"][2])
             visible[k] = min(1.0, 0.05 + 3.4 * strength)
-            if ev["n"] > 10 and ev["near"] > 0.05:
-                visible[k] = max(0.68, visible[k])
+            if (
+                ev["n"] > MIN_VISIBILITY_HIT_COUNT
+                and ev["near"] > MIN_VISIBILITY_NEAR_FRACTION
+            ):
+                visible[k] = max(VISIBILITY_WITH_DEPTH_HITS, visible[k])
             if ev["robust"] is not None:
                 bounds[k] = 0.65 * anchor + 0.35 * np.array(ev["robust"])
         if name in STRUCTURE:
@@ -66,9 +112,13 @@ def geometry(row):
         overlap = overlaps(bounds[k], boxes)
         best = overlap.max(initial=0)
         measured = bounds[k]
-        if best > 0.20:
-            use = overlap >= max(0.20, 0.70 * best)
-            measured = np.average(boxes[use], axis=0, weights=overlap[use] ** 4)
+        if best > SURFACE_REGION_MIN_IOU:
+            use = overlap >= max(
+                SURFACE_REGION_MIN_IOU, SURFACE_REGION_RELATIVE_IOU * best
+            )
+            measured = np.average(
+                boxes[use], axis=0, weights=overlap[use] ** SURFACE_REGION_IOU_EXPONENT
+            )
         surfaces[k] = measured
         if kind == "added":
             bounds[k] = surfaces[k] = added_surface(
@@ -97,21 +147,24 @@ def geometry(row):
             )
             surfaces[k] = (1 - weight) * measured + weight * observed
             if not kind:
-                if matched["fit"] > 0.5:
-                    visible[k] = max(0.8, visible[k])
-                if matched["fit"] < 0.14 and matched["coverage"] < 0.10:
-                    visible[k] *= 0.5
+                if matched["fit"] > STRONG_TEMPLATE_FIT:
+                    visible[k] = max(VISIBILITY_WITH_STRONG_TEMPLATE, visible[k])
+                if (
+                    matched["fit"] < WEAK_TEMPLATE_FIT
+                    and matched["coverage"] < WEAK_TEMPLATE_COVERAGE
+                ):
+                    visible[k] *= WEAK_TEMPLATE_VISIBILITY_SCALE
     return bounds, surfaces, visible
 
 
 def footprint_contact(child, parent_points):
     # Sample the footprint; chair legs and cabinet sides can touch a box without supporting it.
-    fractions = np.array([0.18, 0.5, 0.82])
+    fractions = np.array(FOOTPRINT_SAMPLE_FRACTIONS)
     x, y = np.meshgrid(
         *(lo + fractions * (hi - lo) for lo, hi in zip(child[:2], child[3:5]))
     )
     grid = np.column_stack((x.ravel(), y.ravel(), np.full(x.size, child[2])))
-    scale = np.array([0.10, 0.10, 0.12])
+    scale = np.array(FOOTPRINT_CONTACT_SCALE_M)
     delta = (grid[:, None, :] - parent_points[None, :, :]) / scale
     return np.exp(-0.5 * np.square(delta).sum(2).min(1)).mean()
 
@@ -148,7 +201,7 @@ def supports(nodes, changed, graph, boxes, visible, vision, cloud, previous, rev
             gap = np.linalg.norm(
                 np.maximum(0, np.maximum(x[:3] - y[3:], y[:3] - x[3:]))
             )
-            if gap > 0.44:
+            if gap > MAX_SUPPORT_GAP_M:
                 continue
             matches = name_match(answer.get("name", ""), category)
             peer_labels = [r for j, r in siblings[b] if name_match(nodes[a], ref[j])]
@@ -159,7 +212,10 @@ def supports(nodes, changed, graph, boxes, visible, vision, cloud, previous, rev
                 np.maximum(0, np.minimum(x[3:5], y[3:5]) - np.maximum(x[:2], y[:2]))
                 / np.maximum(0.005, x[3:5] - x[:2])
             )
-            contact = max(footprint, overlap_area * np.exp(-abs(x[2] - y[5]) / 0.11))
+            contact = max(
+                footprint,
+                overlap_area * np.exp(-abs(x[2] - y[5]) / SUPPORT_HEIGHT_DECAY_M),
+            )
             prior = 0.0
             replacement = 0.0
             for j, r in siblings[b]:
@@ -170,7 +226,9 @@ def supports(nodes, changed, graph, boxes, visible, vision, cloud, previous, rev
                     np.maximum(0, np.maximum(old[:2] - x[3:5], x[:2] - old[3:5]))
                 )
                 z = abs(old[2] - x[2])
-                local = np.exp(-z / 0.12 - xy / 0.45)
+                local = np.exp(
+                    -z / SIBLING_HEIGHT_DECAY_M - xy / SIBLING_HORIZONTAL_DECAY_M
+                )
                 similar = name_match(nodes[a], ref[j])
                 prior = max(prior, local * (1 if similar else 0.70))
                 if j not in nodes:
@@ -182,12 +240,16 @@ def supports(nodes, changed, graph, boxes, visible, vision, cloud, previous, rev
                 and category
                 in {"cabinet", "shelf", "bed", "sofa", "chair", "wardrobe", "wall"}
             ):
-                contact = max(contact, 0.65 * np.exp(-gap / 0.14))
-            score = (0.52 * contact + 0.30 * prior + 0.18 * np.exp(-gap / 0.10)) * (
-                0.48 + 0.38 * matches + 0.18 * bool(peer_labels)
-            ) + 0.48 * replacement
+                contact = max(
+                    contact, 0.65 * np.exp(-gap / MATCHED_SUPPORT_GAP_DECAY_M)
+                )
+            score = (
+                0.52 * contact
+                + 0.30 * prior
+                + 0.18 * np.exp(-gap / SUPPORT_GAP_DECAY_M)
+            ) * (0.48 + 0.38 * matches + 0.18 * bool(peer_labels)) + 0.48 * replacement
             if name_match(reviewed_support, category):
-                score *= 1.70
+                score *= REVIEWED_SUPPORT_SCORE_MULTIPLIER
                 if not matches:
                     score += 0.126 * contact
             options.append(
@@ -198,7 +260,7 @@ def supports(nodes, changed, graph, boxes, visible, vision, cloud, previous, rev
         score, b, contact, prior, match, votes, replacement_overlap = max(
             options, key=lambda z: z[0]
         )
-        if score < 0.16:
+        if score < MIN_SUPPORT_SCORE:
             continue
         if nodes[b] == "floor":
             # Reference graph peers on the same physical floor explain extensive co-support.
@@ -220,14 +282,14 @@ def supports(nodes, changed, graph, boxes, visible, vision, cloud, previous, rev
             )
         if changed[a] == "added":
             if second.get("state") in ("empty", "fragment"):
-                confidence = min(1.0, confidence) * 0.60
+                confidence = min(1.0, confidence) * FRAGMENT_SUPPORT_CONFIDENCE_SCALE
             elif (
                 second.get("state") == "clear"
                 and match
                 and nodes[b] != "floor"
                 and name_match(second.get("name", ""), nodes[b])
             ):
-                confidence = max(0.92, confidence)
+                confidence = max(CONFIRMED_SUPPORT_MIN_CONFIDENCE, confidence)
         parents[a][b] = min(1.0, confidence)
         label = (
             Counter(votes).most_common(1)[0][0]
@@ -247,10 +309,14 @@ def supports(nodes, changed, graph, boxes, visible, vision, cloud, previous, rev
                 confirmed = second.get("state") == "clear" and name_match(
                     second.get("name", ""), nodes[b]
                 )
-                if int(match) + bool(votes) + confirmed < 2:
+                if int(match) + bool(votes) + confirmed < MIN_ADDITION_SUPPORT_VOTES:
                     continue
             explicit.add((a, b, label))
-    return parents, {e for e in explicit if min(visible[e[0]], visible[e[1]]) > 0.18}
+    return parents, {
+        e
+        for e in explicit
+        if min(visible[e[0]], visible[e[1]]) > MIN_SUPPORT_EDGE_VISIBILITY
+    }
 
 
 def adjust_support_heights(row, graph, previous, boxes, surfaces):
@@ -267,7 +333,7 @@ def adjust_support_heights(row, graph, previous, boxes, surfaces):
             "supported by",
         ):
             dz = boxes[k][2] - previous[k][2]
-            if abs(dz) < 0.18:
+            if abs(dz) < MAX_SUPPORT_HEIGHT_SHIFT_M:
                 measurements[b].append((k, dz))
     for b, values in measurements.items():
         for k in children[b]:
@@ -292,7 +358,7 @@ def spatial(x, y, sigma):
     low = ndtr((x[:3] - y[:3]) / sigma)
     high = ndtr((x[3:] - y[3:]) / sigma)
     gap = np.maximum(x[:3] - y[3:], y[:3] - x[3:])
-    near = ndtr((1 - abs(gap)) / sigma)
+    near = ndtr((DIRECTION_GAP_TARGET_M - abs(gap)) / sigma)
     pos, neg = low * high, (1 - low) * (1 - high)
     height = pos[2] + neg[2]
     return np.array(
@@ -339,22 +405,27 @@ def relations(row, graph, bounds, surfaces, visible, vision, review):
         x, y = bounds[a], bounds[b]
         if added and any(nodes[j] == "floor" for j in common):
             gap = np.maximum(0, np.maximum(x[:2] - y[3:5], y[:2] - x[3:5]))
-            w *= 0.55 + 0.45 * np.exp(-np.linalg.norm(gap) / 1.1)
+            w *= 0.55 + 0.45 * np.exp(
+                -np.linalg.norm(gap) / FLOOR_SUPPORT_DISTANCE_DECAY_M
+            )
         # Allow more vertical uncertainty at the contact surface of new objects.
-        uncertainty = np.array([0.65, 0.65, 3.0]) if added else 1.0
-        p = 0.55 * spatial(x, y, 0.055 * uncertainty) + 0.45 * spatial(
-            surfaces[a], surfaces[b], 0.05 * uncertainty
+        uncertainty = np.array(ADDED_OBJECT_UNCERTAINTY_SCALE) if added else 1.0
+        p = 0.55 * spatial(x, y, BOUNDS_SPATIAL_SIGMA_M * uncertainty) + 0.45 * spatial(
+            surfaces[a], surfaces[b], SURFACE_SPATIAL_SIGMA_M * uncertainty
         )
         if a in before and b in before:
             # The original heights remain informative after a predominantly horizontal move.
             xx, yy = bounds[a].copy(), bounds[b].copy()
             if (
-                abs((xx - before[a])[[2, 5]].mean()) < 0.20
-                and abs((yy - before[b])[[2, 5]].mean()) < 0.20
+                abs((xx - before[a])[[2, 5]].mean()) < MAX_REFERENCE_HEIGHT_SHIFT_M
+                and abs((yy - before[b])[[2, 5]].mean()) < MAX_REFERENCE_HEIGHT_SHIFT_M
             ):
                 for k, z in ((a, xx), (b, yy)):
                     z[[2, 5]] = before[k][[2, 5]]
-                p[2:4] = 0.6 * p[2:4] + 0.4 * spatial(xx, yy, 0.035)[2:4]
+                p[2:4] = (
+                    0.6 * p[2:4]
+                    + 0.4 * spatial(xx, yy, REFERENCE_HEIGHT_SPATIAL_SIGMA_M)[2:4]
+                )
         for i, (r, inv) in enumerate(pairs):
             threshold = (addition if added else move)[SPATIAL_AXES[i // 2]]
             if w * p[i] > threshold:

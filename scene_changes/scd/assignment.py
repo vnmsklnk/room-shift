@@ -7,13 +7,41 @@ from scene_changes.data import STATIC
 from scene_changes.features.observed_scene import overlaps
 from scene_changes.scd.gallery_decisions import reference_scores
 from scene_changes.scd.mobility import mobility_class
+from scene_changes.settings import DEFAULT_MINIMUM_SOURCE_VISIBILITY
+
+# Destination scoring
+ASSIGNMENT_MOBILITY_PRIOR_WEIGHT = 0.17
+MIN_SOURCE_EXTENT_M = 0.015
+RIGID_AGREEMENT_IOU = 0.4
+TRUSTED_TRACK_BONUS = 0.11
+TRACK_BONUS = 0.04
+RIGID_AGREEMENT_WEIGHT = 0.035
+SEARCH_PENALTY = 0.075
+PASSIVE_OBJECT_PENALTY = 0.05
+PASSIVE_OBJECT_IOU = 0.64
+SMALL_OBJECT_DISAPPEARANCE_BONUS = 0.045
+DISAPPEARANCE_SIZE_TARGET_M = 0.45
+LOW_STABILITY_DISAPPEARANCE_BONUS = 0.03
+
+# Assignment matrix
+ORIGINAL_BOX_CLUSTER_PRIORITY = 0.95
+FORBIDDEN_ASSIGNMENT_SCORE = -100.0
+STAY_SCORE_BASELINE = 0.30
+STAY_SCORE_BONUS = 0.012
+MOVE_SIZE_WEIGHT = 0.35
+MOVE_SIZE_TARGET_M = 0.6
+MOVE_MOBILITY_BASELINE = 0.40
 
 
-def room_problem(scene):
-    rows = reference_scores(scene["objects"], 0.17)
+def room_problem(scene, *, minimum_source_visibility=DEFAULT_MINIMUM_SOURCE_VISIBILITY):
+    rows = reference_scores(
+        scene["objects"],
+        ASSIGNMENT_MOBILITY_PRIOR_WEIGHT,
+        minimum_source_visibility=minimum_source_visibility,
+    )
     labels = [r["obj"]["semantic"] for r in rows]
     original = np.asarray([r["obj"]["original"] for r in rows]).reshape(-1, 6)
-    sizes = np.maximum(0.015, original[:, 3:] - original[:, :3])
+    sizes = np.maximum(MIN_SOURCE_EXTENT_M, original[:, 3:] - original[:, :3])
     proposals = []
     for i, row in enumerate(rows):
         p = row["obj"]
@@ -27,7 +55,8 @@ def room_problem(scene):
                     u["fit"]
                     for _, u in row["rank"]
                     if u["kind"] == "rigid"
-                    and overlaps(np.asarray(b), np.array([u["box"]]))[0] > 0.4
+                    and overlaps(np.asarray(b), np.array([u["box"]]))[0]
+                    > RIGID_AGREEMENT_IOU
                 ),
                 default=0.0,
             )
@@ -36,11 +65,13 @@ def room_problem(scene):
             )
             legal = labels[i] not in STATIC
             bonus = (
-                0.11 * (k == "base" and row["trusted"])
-                + 0.04 * (k == "base")
-                + 0.035 * agreed
+                TRUSTED_TRACK_BONUS * (k == "base" and row["trusted"])
+                + TRACK_BONUS * (k == "base")
+                + RIGID_AGREEMENT_WEIGHT * agreed
             )
-            bonus -= 0.075 * (k == "search") + 0.05 * (at_old > 0.64 and passive)
+            bonus -= SEARCH_PENALTY * (k == "search") + PASSIVE_OBJECT_PENALTY * (
+                at_old > PASSIVE_OBJECT_IOU and passive
+            )
             choices.append(
                 dict(
                     box=b,
@@ -62,14 +93,17 @@ def room_problem(scene):
         )
         middle = np.sort(sizes[i])[1]
         missing = (
-            row["missing"] + 0.045 * (1 - min(1, middle / 0.45)) + 0.03 * (1 - steady)
+            row["missing"]
+            + SMALL_OBJECT_DISAPPEARANCE_BONUS
+            * (1 - min(1, middle / DISAPPEARANCE_SIZE_TARGET_M))
+            + LOW_STABILITY_DISAPPEARANCE_BONUS * (1 - steady)
         )
         proposals.append(
             dict(
                 options=choices,
                 steady=steady,
                 missing=missing,
-                eligible=p["seen"] >= 0.5,
+                eligible=p["seen"] >= minimum_source_visibility,
                 oid=p["oid"],
                 disputed=row["disputed"],
                 trusted=row["trusted"],
@@ -89,7 +123,9 @@ def cluster(rows, overlap):
         for i, p in enumerate(rows)
         for j, x in enumerate(p["options"])
     ]
-    choices.extend((0.95, i, -1, p["old"]) for i, p in enumerate(rows))
+    choices.extend(
+        (ORIGINAL_BOX_CLUSTER_PRIORITY, i, -1, p["old"]) for i, p in enumerate(rows)
+    )
     clusters = []
     codes = {}
     for _, i, j, b in sorted(choices, key=lambda a: -a[0]):
@@ -106,7 +142,7 @@ def cluster(rows, overlap):
 def allocate(rows, groups, gate, removal, steady, portable, bias):
     codes, m = groups
     n = len(rows)
-    matrix = np.full((n, m + n), -100.0)
+    matrix = np.full((n, m + n), FORBIDDEN_ASSIGNMENT_SCORE)
     decisions = {}
     for i, p in enumerate(rows):
         # A visible unaccounted source can choose a private disappearance column.
@@ -116,14 +152,18 @@ def allocate(rows, groups, gate, removal, steady, portable, bias):
         matrix[i, m + i] = null
         decisions[i, m + i] = ("removed" if is_gone else "none", None)
         k = codes[i, -1]
-        matrix[i, k] = steady * (p["steady"] - 0.30) + 0.012
+        matrix[i, k] = steady * (p["steady"] - STAY_SCORE_BASELINE) + STAY_SCORE_BONUS
         decisions[i, k] = ("same", None)
         for j, h in enumerate(p["options"]):
             if not h["valid"]:
                 continue
             k = codes[i, j]
             v = h["value"] - gate
-            v += portable * (p["port"] + 0.35 * min(1, p["size"] / 0.6) - 0.40)
+            v += portable * (
+                p["port"]
+                + MOVE_SIZE_WEIGHT * min(1, p["size"] / MOVE_SIZE_TARGET_M)
+                - MOVE_MOBILITY_BASELINE
+            )
             if v > matrix[i, k]:
                 matrix[i, k] = v
                 decisions[i, k] = ("moved", h["box"])

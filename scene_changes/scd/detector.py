@@ -14,20 +14,39 @@ from scene_changes.scd.room_inventory import (
 )
 from scene_changes.settings import load_settings
 
+ADDITION_BOX_FUSION_WEIGHT = 0.10
+MOTION_IDENTITY_WEIGHT = 0.26
+ARRIVAL_INVENTORY_WEIGHT = 0.75
+RESERVED_ARRIVAL_BOX_SCALE = 0.9
+ARRIVAL_PRIORITY_MARGIN = 0.06
+RECOVERY_DISAPPEARANCE_WEIGHT = 0.08
+RECOVERY_SIZE_WEIGHT = 0.09
+FINAL_ARRIVAL_BOX_SCALE = 1.08
+
 
 def classify(raw, scene, space, graph):
     cfg = load_settings()["detection"]
-    sources, boxes, affinity = prepare(scene, space, graph)
+    minimum_source_visibility = cfg["minimum_source_visibility"]
+    sources, boxes, affinity = prepare(
+        scene, space, graph, minimum_source_visibility=minimum_source_visibility
+    )
     inventory = catalogue(sources, boxes, affinity, space)
-    measured = addition_ranks(raw["candidates"], 0.10)
-    tracks = choose_motion(sources, cfg["motion"], 0.26)
-    incumbents = ranked_arrivals(measured, boxes, inventory, "unlisted", 0.75, 0.9)
+    measured = addition_ranks(raw["candidates"], ADDITION_BOX_FUSION_WEIGHT)
+    tracks = choose_motion(sources, cfg["motion"], MOTION_IDENTITY_WEIGHT)
+    incumbents = ranked_arrivals(
+        measured,
+        boxes,
+        inventory,
+        "unlisted",
+        ARRIVAL_INVENTORY_WEIGHT,
+        RESERVED_ARRIVAL_BOX_SCALE,
+    )
     assigned = events(
         tracks,
         incumbents,
         cfg["reservation_reference"],
         cfg["reservation_revisit"],
-        0.06,
+        ARRIVAL_PRIORITY_MARGIN,
         cfg["reservation_limit"],
     )
     moved = recover(
@@ -36,21 +55,30 @@ def classify(raw, scene, space, graph):
         alternatives(sources),
         cfg["extra_motion"],
         cfg["hidden_discount"],
-        0.08,
-        0.09,
+        RECOVERY_DISAPPEARANCE_WEIGHT,
+        RECOVERY_SIZE_WEIGHT,
     )
-    newcomers = ranked_arrivals(measured, boxes, inventory, "strong", 0.75, 1.08)
+    newcomers = ranked_arrivals(
+        measured,
+        boxes,
+        inventory,
+        "strong",
+        ARRIVAL_INVENTORY_WEIGHT,
+        FINAL_ARRIVAL_BOX_SCALE,
+    )
     additions = events(
         tracks,
         newcomers,
         cfg["added_reference"],
         cfg["added_revisit"],
-        0.06,
+        ARRIVAL_PRIORITY_MARGIN,
     )
     claimed = {e["reference_id"] for e in moved}
     removed = [
         dict(type="removed", reference_id=k)
-        for k, s in missing_scores(sources, space)
+        for k, s in missing_scores(
+            sources, space, minimum_source_visibility=minimum_source_visibility
+        )
         if k not in claimed and s >= cfg["removal"]
     ]
     return finalize(

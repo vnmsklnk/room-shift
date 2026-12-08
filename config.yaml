@@ -7,6 +7,8 @@ detection:
   hidden_discount: 0.22
   # Minimum disappearance score for marking a reference object as removed.
   removal: 0.365
+  # Minimum visible fraction of the original object for treating its old location as observed.
+  minimum_source_visibility: 0.50
 
   # Before accepting disputed moves, reserve likely new object locations.
   reservation_reference: 0.78  # Minimum score for change-driven proposals.

@@ -46,7 +46,7 @@ docker run --rm --gpus all --network host --user "$(id -u):$(id -g)" \
     -v "$PWD/work:/app/work" roomshift --datasets-dir /datasets --no-open
 ```
 
-Both commands process the default scan pair. Append the reference and revisit IDs to process another pair. Detection and relation thresholds are set in [`config.yaml`](config.yaml).
+Both commands process the default scan pair. Append the reference and revisit IDs to process another pair. The main detection and relation thresholds are in [`config.yaml`](config.yaml). The `detection.minimum_source_visibility` setting controls when the detector treats an object's original location as observed when deciding whether it moved or disappeared.
 
 <details>
 <summary>Start the local Qwen server</summary>
