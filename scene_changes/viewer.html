@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoomShift · Scene comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10191e;color:#eef3ed;font:15px "Inter","DejaVu Sans",sans-serif}main{max-width:1760px;margin:auto;padding:32px 3.6vw}header,.bar,footer,.capt{display:flex;align-items:center;justify-content:space-between;gap:14px}h1{font-size:clamp(34px,4vw,60px);letter-spacing:-.07em;margin:0;font-weight:650}h1 span{color:#77dbc8}.actions,.key{display:flex;gap:10px;flex-wrap:wrap}button,select{font:inherit;color:inherit;background:#203139;border:1px solid #405057;border-radius:6px;padding:.55em .85em;cursor:pointer}button:focus-visible,select:focus-visible{outline:2px solid #b4e8db}label{cursor:pointer}input{accent-color:var(--ink)}.bar{border-top:1px solid #36464b;margin-top:18px;padding:18px 0}.key label{color:var(--ink);border:1px solid #36484e;border-radius:100px;padding:6px 11px;font-size:14px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.panel{position:relative;background:radial-gradient(ellipse at 48% 54%,#26383c,#162427 82%);border:1px solid #35464a;border-radius:12px;overflow:hidden}.capt{padding:18px 20px;align-items:flex-start}.capt b{font-size:23px;letter-spacing:-.04em}.capt small{color:#acbdba;font:11px monospace;display:block;margin-top:5px}.photo{width:98px;height:68px;object-fit:cover;border-radius:4px}canvas{width:100%;height:clamp(240px,49vh,540px);display:block;touch-action:none;cursor:grab}footer{margin-top:16px;color:#b9c9c4;font-size:13px}a{color:#a7e4dc}footer a+a{margin-left:14px}@media(max-width:750px){main{padding:16px}.grid{grid-template-columns:1fr}.bar,footer{align-items:flex-start;flex-direction:column}.capt{padding:12px}.photo{height:45px;width:70px}canvas{height:32vh}}
+</style>
+<main><header><h1>Room<span>Shift</span></h1><button id="reset">Reset view</button></header>
+<div class="bar"><div class="key" id="key"></div><select id="objects" aria-label="Highlight object"><option value="">All changes</option></select></div>
+<div class="grid" id="grid"></div><footer><span>Drag to orbit · Scroll to zoom · Both views move together</span><div><a href="graph-before.json">Reference graph ↗</a><a href="graph-after.json">Updated graph ↗</a></div></footer></main>
+<script>
+"use strict";
+
+const {scenes, changes} = /*SCENE_DATA*/;
+const colors = {moved: "#ffcf70", added: "#6ae5b3", removed: "#ff8796"};
+const visible = new Set(Object.keys(colors));
+const objects = document.getElementById("objects");
+const grid = document.getElementById("grid");
+
+for (const [kind, color] of Object.entries(colors)) {
+  const label = document.createElement("label");
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = true;
+  label.style.setProperty("--ink", color);
+  checkbox.onchange = () => {
+    if (checkbox.checked) visible.add(kind);
+    else visible.delete(kind);
+    draw();
+  };
+  const count = changes.filter(event => event.kind === kind).length;
+  label.append(checkbox, " " + kind + " · " + count);
+  document.getElementById("key").append(label);
+}
+changes.forEach((event, index) => {
+  objects.add(new Option(event.kind + " · " + event.name + " (#" + (index + 1) + ")", index));
+});
+
+const canvases = scenes.map((scene, side) => {
+  const panel = document.createElement("section");
+  panel.className = "panel";
+  panel.innerHTML = '<div class="capt"><div><b></b><small></small></div><img class="photo" alt="RGB frame from this scan"></div><canvas></canvas>';
+  panel.querySelector("b").textContent = side ? "After · Revisit" : "Before · Reference";
+  panel.querySelector("small").textContent = scene.id;
+  panel.querySelector("img").src = scene.photo;
+  grid.append(panel);
+  return panel.querySelector("canvas");
+});
+
+const allPoints = scenes.flatMap(scene => scene.cloud);
+const bounds = [0, 1, 2].map(axis => {
+  const values = allPoints.map(point => point[axis]).sort((a, b) => a - b);
+  return [values[Math.floor(values.length * .003)], values[Math.floor(values.length * .997)]];
+});
+const center = bounds.map(([low, high]) => (low + high) / 2);
+const span = Math.hypot(...bounds.map(([low, high]) => high - low));
+const clouds = scenes.map(({cloud}) => {
+  const positions = new Float32Array(cloud.length * 3);
+  const rgba = new Uint8Array(cloud.length * 4);
+  cloud.forEach((point, index) => {
+    for (let axis = 0; axis < 3; axis++) {
+      positions[3 * index + axis] = point[axis] - center[axis];
+      rgba[4 * index + axis] = Math.round(24 + .8 * point[3 + axis]);
+    }
+    rgba[4 * index + 3] = 255;
+  });
+  return {positions, colors: new Uint32Array(rgba.buffer)};
+});
+
+let yaw = .76, tilt = .72, zoom = 1, drag = null;
+
+function drawBox(context, project, box, color, label) {
+  const corners = Array.from({length: 8}, (_, n) =>
+    project([box[n & 1 ? 3 : 0], box[n & 2 ? 4 : 1], box[n & 4 ? 5 : 2]]));
+  context.lineWidth = 1.8;
+  context.strokeStyle = color;
+  context.beginPath();
+  corners.forEach(([x, y], n) => {
+    for (const bit of [1, 2, 4]) {
+      if (n & bit) continue;
+      context.moveTo(x, y);
+      context.lineTo(...corners[n | bit]);
+    }
+  });
+  context.stroke();
+  const [x, y] = corners.reduce((a, b) => a[1] < b[1] ? a : b);
+  context.font = "bold 12px sans-serif";
+  context.fillStyle = color;
+  context.fillRect(x - 2, y - 14, context.measureText(label).width + 8, 15);
+  context.fillStyle = "#10191e";
+  context.fillText(label, x + 2, y - 3);
+}
+
+const buffers = [];
+function drawCloud(side, canvas, context, camera, scale, dpr) {
+  const {width, height} = canvas;
+  let buffer = buffers[side];
+  if (!buffer || buffer.image.width !== width || buffer.image.height !== height) {
+    const image = context.createImageData(width, height);
+    buffer = buffers[side] = {
+      image, pixels: new Uint32Array(image.data.buffer), depth: new Float32Array(width * height)
+    };
+  }
+  buffer.pixels.fill(0);
+  buffer.depth.fill(Infinity);
+  const {positions, colors} = clouds[side];
+  const {cy, sy, ct, st} = camera;
+  const radius = Math.max(1, Math.round(Math.max(1.4, scale * .033) * dpr));
+  const factor = scale * dpr;
+  for (let i = 0; i < colors.length; i++) {
+    const x = positions[3 * i], y = positions[3 * i + 1], z = positions[3 * i + 2];
+    const forward = sy * x + cy * y;
+    const depth = forward * ct - z * st;
+    const left = Math.round(width / 2 + factor * (cy * x - sy * y));
+    const top = Math.round(height * .48 - factor * (forward * st + z * ct));
+    for (let row = Math.max(0, top); row < Math.min(height, top + radius); row++) {
+      for (let col = Math.max(0, left); col < Math.min(width, left + radius); col++) {
+        const offset = row * width + col;
+        if (depth < buffer.depth[offset]) {
+          buffer.depth[offset] = depth;
+          buffer.pixels[offset] = colors[i];
+        }
+      }
+    }
+  }
+  context.putImageData(buffer.image, 0, 0);
+}
+
+function draw() {
+  const camera = {cy: Math.cos(yaw), sy: Math.sin(yaw), ct: Math.cos(tilt), st: Math.sin(tilt)};
+  const {cy, sy, ct, st} = camera;
+  canvases.forEach((canvas, side) => {
+    const dpr = Math.min(window.devicePixelRatio, 2);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * dpr)) canvas.width = Math.round(w * dpr);
+    if (canvas.height !== Math.round(h * dpr)) canvas.height = Math.round(h * dpr);
+    if (!w || !h) return;
+    const context = canvas.getContext("2d");
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const scale = 1.05 * Math.min(w, h * 1.35) * zoom / span;
+    drawCloud(side, canvas, context, camera, scale, dpr);
+    function project(point) {
+      const [x, y, z] = point.map((v, axis) => v - center[axis]);
+      return [w / 2 + scale * (cy * x - sy * y),
+              h * .48 - scale * ((sy * x + cy * y) * st + z * ct)];
+    }
+    changes.forEach((event, index) => {
+      const box = side ? event.after : event.before;
+      if (!box || !visible.has(event.kind)) return;
+      if (objects.value !== "" && Number(objects.value) !== index) return;
+      const label = objects.value === "" ? String(index + 1) : event.name;
+      drawBox(context, project, box, colors[event.kind], label);
+    });
+  });
+}
+
+let scheduled = false;
+function refresh() {
+  if (scheduled) return;
+  scheduled = true;
+  requestAnimationFrame(() => { scheduled = false; draw(); });
+}
+
+for (const canvas of canvases) {
+  canvas.onpointerdown = event => {
+    drag = [event.clientX, event.clientY];
+    canvas.setPointerCapture(event.pointerId);
+  };
+  canvas.onpointermove = event => {
+    if (!drag) return;
+    yaw += (event.clientX - drag[0]) * .009;
+    tilt = Math.max(-1.5, Math.min(1.5, tilt + (event.clientY - drag[1]) * .007));
+    drag = [event.clientX, event.clientY];
+    refresh();
+  };
+  canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
+  canvas.addEventListener("wheel", event => {
+    event.preventDefault();
+    zoom = Math.max(.4, Math.min(6, zoom * Math.exp(-event.deltaY * .001)));
+    refresh();
+  }, {passive: false});
+}
+objects.onchange = draw;
+document.getElementById("reset").onclick = () => {
+  yaw = .76; tilt = .72; zoom = 1;
+  objects.value = "";
+  draw();
+};
+new ResizeObserver(refresh).observe(grid);
+draw();
+</script></html>

@@ -1,0 +1,9 @@
+**
+!requirements.txt
+!config.yaml
+!run_pipeline.sh
+!scene_changes/
+!scene_changes/**
+!eval/
+!eval/**
+**/__pycache__/

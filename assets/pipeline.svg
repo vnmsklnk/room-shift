@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="814" viewBox="0 0 1160 814" role="img" aria-labelledby="title description">
+  <title id="title">RoomShift inference pipeline</title>
+  <desc id="description">Align the scans, use SAM 3 and SpaCeFormer to propose instances, use DINOv2 and RAFT for correspondence, test geometry and visibility, use Qwen to review hypotheses and name objects, and update the scene graph.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M1 1L11 6L1 11Z" fill="#627887"/>
+    </marker>
+    <style>
+      text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; fill: #142a38; }
+      .heading { font-size: 24px; font-weight: 680; }
+      .input { font-size: 22px; font-weight: 680; }
+      .model { font-size: 23px; font-weight: 720; }
+      .detail { font-size: 18px; fill: #415a69; }
+      .wire { fill: none; stroke: #627887; stroke-width: 2; stroke-linejoin: round; }
+    </style>
+  </defs>
+
+  <g class="wire">
+    <path d="M305 109V126H580"/>
+    <path d="M855 109V126H580V149" marker-end="url(#arrow)"/>
+    <path d="M580 221V246H305V263" marker-end="url(#arrow)"/>
+    <path d="M580 246H855V263" marker-end="url(#arrow)"/>
+    <path d="M305 423V446H580"/>
+    <path d="M855 423V446H580V465" marker-end="url(#arrow)"/>
+    <path d="M580 555V579" marker-end="url(#arrow)"/>
+    <path d="M580 674V698" marker-end="url(#arrow)"/>
+  </g>
+
+  <g>
+    <rect x="46" y="29" width="518" height="80" rx="14" fill="#fff" stroke="#c3d5de"/>
+    <rect x="596" y="29" width="518" height="80" rx="14" fill="#fff" stroke="#c3d5de"/>
+    <text class="input" x="68" y="60">Reference</text>
+    <text class="detail" x="68" y="87">RGB-D, camera geometry, instance labels, scene graph</text>
+    <text class="input" x="618" y="60">Revisit</text>
+    <text class="detail" x="618" y="87">RGB-D and camera geometry</text>
+
+    <rect x="230" y="151" width="700" height="70" rx="14" fill="#fff" stroke="#c3d5de"/>
+    <text class="heading" x="580" y="181" text-anchor="middle">Align the scans in 3D</text>
+    <text class="detail" x="580" y="206" text-anchor="middle">Lift depth with camera poses and apply the scan-to-scan transform</text>
+  </g>
+
+  <g>
+    <rect x="46" y="265" width="518" height="158" rx="16" fill="#e1f4ed" stroke="#a9d8c8"/>
+    <text class="heading" x="68" y="300">Propose instances</text>
+    <rect x="68" y="316" width="226" height="87" rx="11" fill="#fff"/>
+    <rect x="313" y="316" width="229" height="87" rx="11" fill="#fff"/>
+    <text class="model" x="82" y="348">SAM 3</text>
+    <text class="detail" x="82" y="375">Segments objects in RGB</text>
+    <text class="model" x="327" y="348">SpaCeFormer</text>
+    <text class="detail" x="327" y="375">Segments the 3D cloud</text>
+
+    <rect x="596" y="265" width="518" height="158" rx="16" fill="#e5effb" stroke="#afcae2"/>
+    <text class="heading" x="618" y="300">Find correspondences</text>
+    <rect x="618" y="316" width="226" height="87" rx="11" fill="#fff"/>
+    <rect x="863" y="316" width="229" height="87" rx="11" fill="#fff"/>
+    <text class="model" x="632" y="348">DINOv2</text>
+    <text class="detail" x="632" y="375">Compares appearance</text>
+    <text class="model" x="877" y="348">RAFT</text>
+    <text class="detail" x="877" y="375">Tracks pixels with flow</text>
+  </g>
+
+  <g text-anchor="middle">
+    <rect x="172" y="467" width="816" height="88" rx="14" fill="#fff" stroke="#c3d5de"/>
+    <text class="heading" x="580" y="501">Match objects and test changes</text>
+    <text class="detail" x="580" y="530">Check for movement, visible empty space, and objects with no match</text>
+
+    <rect x="172" y="581" width="816" height="93" rx="14" fill="#faecd9" stroke="#e1c192"/>
+    <text class="model" x="580" y="617">Qwen</text>
+    <text class="detail" x="580" y="647">Reviews RGB crops, names new objects, and checks what they rest on</text>
+
+    <rect x="172" y="700" width="816" height="84" rx="14" fill="#183849"/>
+    <text x="580" y="733" font-size="24" font-weight="680" style="fill:#fff">Update the scene graph</text>
+    <text x="580" y="760" font-size="18" style="fill:#d7e8ef">Apply changes to nodes and recompute nearby support and spatial relations</text>
+  </g>
+</svg>

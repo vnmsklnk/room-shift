@@ -1,0 +1,18 @@
+{
+  "model": "Qwen/Qwen3.8-27B-FP8",
+  "vllm_version": "0.27.1",
+  "temperature": 0,
+  "top_p": 1,
+  "max_tokens": 16,
+  "seed": 2026,
+  "chat_template_kwargs": {
+    "enable_thinking": false
+  },
+  "instruction": "Compare the predicted label and the ground-truth label for a single localized object in a room. Decide whether the prediction is an ordinary everyday category name for that instance. Answer YES for exactly identical nonempty labels, including two identical generic labels. Answer YES for synonyms, translations, inflections, and labels that add color, material, location, or intended use. You may ignore those modifiers. Accept a specific subtype for a broader ground-truth label. If the ground truth uses only a generic word such as 'object' or 'thing', accept any meaningful name for a physical object. Accept common names for the whole instance in the context of a room, even when a word can also mean a part. In particular, ground-truth 'flower' may describe an entire flowering houseplant, so accept 'plant' for that label. Accept a common broader category if it still meaningfully describes the object. Reject blank responses, evasive answers, and generic placeholders predicted for a specific ground-truth label. Answer NO for different everyday object categories, distinct sibling subtypes, a part instead of the whole, contents instead of a container, or mere thematic associations. Answer NO if the labels are insufficiently related. Evaluate only the two supplied strings. Your answer must be exactly YES or NO.",
+  "structured_outputs": {
+    "choice": [
+      "YES",
+      "NO"
+    ]
+  }
+}
