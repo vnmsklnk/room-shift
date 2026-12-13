@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="200" viewBox="0 0 520 100">
+<rect x="0" y="0" width="520" height="100" rx="9" fill="#F1F6F8" stroke="none" stroke-width="1" />
+<rect x="10" y="25" width="142" height="50" rx="5" fill="#F0E7FA" stroke="none" stroke-width="1" />
+<text x="81.0" y="48.0" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#684194" font-weight="700" text-anchor="middle">Qwen with a hint</text>
+<text x="81.0" y="62.0" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">Did the label change?</text>
+<line x1="154" y1="50" x2="206" y2="26" fill="none" stroke="#006F69" stroke-width="1.55" />
+<line x1="206" y1="26" x2="201.03453001070548" y2="25.413392988947876" fill="none" stroke="#006F69" stroke-width="1.55" />
+<line x1="206" y1="26" x2="203.2248935860876" y2="30.159180735609155" fill="none" stroke="#006F69" stroke-width="1.55" />
+<text x="179" y="22" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#405D70" font-weight="700" text-anchor="middle">Yes</text>
+<rect x="210" y="7" width="152" height="40" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<text x="286.0" y="25.0" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#142F3D" font-weight="700" text-anchor="middle">Qwen without a hint</text>
+<text x="286.0" y="39.0" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">Compare both responses</text>
+<line x1="365" y1="27" x2="390" y2="50" fill="none" stroke="#006F69" stroke-width="1.55" />
+<line x1="390" y1="50" x2="388.63244783926575" y2="45.19065481716366" fill="none" stroke="#006F69" stroke-width="1.55" />
+<line x1="390" y1="50" x2="385.09355982002404" y2="49.037272229382936" fill="none" stroke="#006F69" stroke-width="1.55" />
+<line x1="154" y1="50" x2="206" y2="73" fill="none" stroke="#006F69" stroke-width="1.55" />
+<line x1="206" y1="73" x2="203.15883163110516" y2="68.885663808147" fill="none" stroke="#006F69" stroke-width="1.55" />
+<line x1="206" y1="73" x2="201.04453035160574" y2="73.66582322266743" fill="none" stroke="#006F69" stroke-width="1.55" />
+<text x="179" y="84" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#405D70" font-weight="700" text-anchor="middle">No</text>
+<rect x="210" y="54" width="152" height="40" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<text x="286.0" y="72.0" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#142F3D" font-weight="700" text-anchor="middle">Retain initial label</text>
+<text x="286.0" y="86.0" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">After normalization</text>
+<line x1="365" y1="74" x2="390" y2="50" fill="none" stroke="#006F69" stroke-width="1.55" />
+<line x1="390" y1="50" x2="385.11511038347766" y2="51.06670213011526" fill="none" stroke="#006F69" stroke-width="1.55" />
+<line x1="390" y1="50" x2="388.73488580570535" y2="54.83730152826905" fill="none" stroke="#006F69" stroke-width="1.55" />
+<rect x="394" y="25" width="116" height="50" rx="5" fill="#D9F3EC" stroke="none" stroke-width="1" />
+<text x="452.0" y="48.0" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#006F69" font-weight="700" text-anchor="middle">Final label</text>
+<text x="452.0" y="62.0" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">in the event list</text></svg>

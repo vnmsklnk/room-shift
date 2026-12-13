@@ -2,6 +2,8 @@
 
 RoomShift detects objects that moved, disappeared, or were added between two RGB-D scans of a room. It updates the scene graph and keeps the original IDs of moved objects.
 
+The [RoomShift technical report](docs/roomshift.md) ([PDF](docs/roomshift.pdf)) walks through object matching and scene graph updates with illustrated examples. It also presents validation results on 110 scan pairs from 3RScan.
+
 ![A cylindrical floor lamp is replaced by a lamp on a thin stand. The graph removes the old lamp and its standing-on edge, then adds a new lamp with its own edge to the same floor node.](assets/roomshift.svg)
 
 ## How it works

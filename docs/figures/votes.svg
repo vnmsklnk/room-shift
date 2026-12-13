@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="234" viewBox="0 0 520 117">
+<rect x="0" y="0" width="520" height="117" rx="9" fill="#F1F6F8" stroke="none" stroke-width="1" />
+<rect x="10" y="8" width="119" height="29" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<text x="69.5" y="26.5" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#006F69" font-weight="700" text-anchor="middle">Pillow 25</text>
+<line x1="134" y1="22" x2="184" y2="47" fill="none" stroke="#006F69" stroke-width="2" />
+<line x1="184" y1="47" x2="181.3561586072388" y2="42.75616886646953" fill="none" stroke="#006F69" stroke-width="2" />
+<line x1="184" y1="47" x2="179.0186302575189" y2="47.43122556590932" fill="none" stroke="#006F69" stroke-width="2" />
+<rect x="10" y="44" width="119" height="29" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<text x="69.5" y="62.5" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#006F69" font-weight="700" text-anchor="middle">Pillow 27</text>
+<line x1="134" y1="58" x2="184" y2="58" fill="none" stroke="#006F69" stroke-width="2" />
+<line x1="184" y1="58" x2="179.73737738970246" y2="55.3865638553467" fill="none" stroke="#006F69" stroke-width="2" />
+<line x1="184" y1="58" x2="179.73737738970246" y2="60.6134361446533" fill="none" stroke="#006F69" stroke-width="2" />
+<rect x="10" y="80" width="119" height="29" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<text x="69.5" y="98.5" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#405D70" font-weight="700" text-anchor="middle">Armchair 3</text>
+<line x1="134" y1="94" x2="184" y2="69" fill="none" stroke="#C4D7DC" stroke-width="1" />
+<line x1="184" y1="69" x2="179.0186302575189" y2="68.56877443409067" fill="none" stroke="#C4D7DC" stroke-width="1" />
+<line x1="184" y1="69" x2="181.3561586072388" y2="73.24383113353048" fill="none" stroke="#C4D7DC" stroke-width="1" />
+<rect x="189" y="30" width="138" height="56" rx="5" fill="#D9F3EC" stroke="none" stroke-width="1" />
+<text x="258.0" y="56.0" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#006F69" font-weight="700" text-anchor="middle">Revisit point</text>
+<text x="258.0" y="70.0" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">Likely a pillow</text>
+<line x1="332" y1="58" x2="362" y2="58" fill="none" stroke="#006F69" stroke-width="1.55" />
+<line x1="362" y1="58" x2="357.7373773897025" y2="55.3865638553467" fill="none" stroke="#006F69" stroke-width="1.55" />
+<line x1="362" y1="58" x2="357.7373773897025" y2="60.6134361446533" fill="none" stroke="#006F69" stroke-width="1.55" />
+<circle cx="381" cy="20.0" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="383" cy="30.0" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="385" cy="40.0" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="387" cy="50.0" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="389" cy="60.0" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="394" cy="22.52441295442369" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="396" cy="32.52441295442369" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="398" cy="42.52441295442369" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="400" cy="52.52441295442369" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="402" cy="62.52441295442369" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="407" cy="22.727892280477043" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="409" cy="32.72789228047704" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="411" cy="42.72789228047704" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="413" cy="52.72789228047704" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="415" cy="62.72789228047704" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="420" cy="20.4233600241796" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="422" cy="30.4233600241796" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="424" cy="40.4233600241796" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="426" cy="50.4233600241796" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="428" cy="60.4233600241796" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="433" cy="17.729592514076217" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="435" cy="27.729592514076217" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="437" cy="37.72959251407622" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="439" cy="47.72959251407622" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="441" cy="57.72959251407622" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="446" cy="17.123227176010584" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="448" cy="27.123227176010584" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="450" cy="37.12322717601059" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="452" cy="47.12322717601059" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="454" cy="57.12322717601059" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="459" cy="19.161753505403222" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="461" cy="29.161753505403222" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="463" cy="39.161753505403226" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="465" cy="49.161753505403226" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="467" cy="59.161753505403226" r="3.8" fill="#006F69" stroke="none" stroke-width="1" />
+<circle cx="472" cy="21.970959796156368" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="474" cy="31.970959796156368" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="476" cy="41.970959796156365" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="478" cy="51.970959796156365" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<circle cx="480" cy="61.970959796156365" r="3.8" fill="#C4D7DC" stroke="none" stroke-width="1" />
+<text x="436" y="86" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="700" text-anchor="middle">Neighboring 3D points</text>
+<text x="436" y="101" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#405D70" font-weight="400" text-anchor="middle">in the same category</text></svg>
