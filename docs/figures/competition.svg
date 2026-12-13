@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="198" viewBox="0 0 520 99">
+<rect x="0" y="0" width="520" height="99" rx="9" fill="#F1F6F8" stroke="none" stroke-width="1" />
+<text x="57" y="20" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#405D70" font-weight="700" text-anchor="middle">Object</text>
+<text x="141" y="20" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#405D70" font-weight="700" text-anchor="middle">Location A</text>
+<text x="216" y="20" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#405D70" font-weight="700" text-anchor="middle">Location B</text>
+<text x="340" y="20" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#405D70" font-weight="700" text-anchor="middle">Assignment</text>
+<text x="470" y="20" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#405D70" font-weight="700" text-anchor="middle">Total</text>
+<line x1="262" y1="11" x2="262" y2="88" fill="none" stroke="#C4D7DC" stroke-width="1.35" />
+<rect x="11" y="28" width="92" height="27" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<text x="57.0" y="45.5" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#142F3D" font-weight="700" text-anchor="middle">Armchair 2</text>
+<rect x="108" y="28" width="66" height="27" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<text x="141.0" y="45.5" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#142F3D" font-weight="700" text-anchor="middle">0.9</text>
+<rect x="183" y="28" width="66" height="27" rx="5" fill="#D9F3EC" stroke="none" stroke-width="1" />
+<text x="216.0" y="45.5" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#006F69" font-weight="700" text-anchor="middle">0.7</text>
+<rect x="273" y="28" width="237" height="27" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<text x="340" y="46" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="700" text-anchor="middle" xml:space="preserve">2 → A     3 → B</text>
+<text x="462" y="46" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#142F3D" font-weight="700" text-anchor="middle">0.9 + 0.3 = 1.2</text>
+<rect x="11" y="61" width="92" height="27" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<text x="57.0" y="78.5" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#142F3D" font-weight="700" text-anchor="middle">Armchair 3</text>
+<rect x="108" y="61" width="66" height="27" rx="5" fill="#D9F3EC" stroke="none" stroke-width="1" />
+<text x="141.0" y="78.5" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#006F69" font-weight="700" text-anchor="middle">0.8</text>
+<rect x="183" y="61" width="66" height="27" rx="5" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<text x="216.0" y="78.5" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#142F3D" font-weight="700" text-anchor="middle">0.3</text>
+<rect x="273" y="61" width="237" height="27" rx="5" fill="#D9F3EC" stroke="none" stroke-width="1" />
+<text x="340" y="79" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#006F69" font-weight="700" text-anchor="middle" xml:space="preserve">2 → B     3 → A</text>
+<text x="462" y="79" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#006F69" font-weight="700" text-anchor="middle">0.7 + 0.8 = 1.5</text></svg>

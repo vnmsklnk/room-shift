@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="208" viewBox="0 0 520 104">
+<rect x="0" y="0" width="520" height="104" rx="9" fill="#F1F6F8" stroke="none" stroke-width="1" />
+<rect x="8" y="7" width="204" height="90" rx="6" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<rect x="32.6771" y="24.4946" width="70.04849999999999" height="67.2231" rx="2" fill="#DFEBFC" stroke="#255DA3" stroke-width="1.05" />
+<text x="67.70134999999999" y="52.728302" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#255DA3" font-weight="700" text-anchor="middle">Armchair</text>
+<text x="67.70134999999999" y="67.728302" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#255DA3" font-weight="700" text-anchor="middle">2</text>
+<rect x="121.35589999999999" y="11.056099999999994" width="56.66100000000001" height="54.32520000000001" rx="2" fill="#D9F3EC" stroke="#006F69" stroke-width="1.05" />
+<text x="149.6864" y="33.87268399999999" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#006F69" font-weight="700" text-anchor="middle">Armchair</text>
+<text x="149.6864" y="48.87268399999999" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#006F69" font-weight="700" text-anchor="middle">3</text>
+<rect x="102.0014" y="43.4105" width="32.701199999999986" height="34.41479999999999" rx="2" fill="#F1F6F8" stroke="#405D70" stroke-width="1.05" />
+<text x="118.352" y="63.4105" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#405D70" font-weight="700" text-anchor="middle">9</text>
+<text x="254" y="21" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#142F3D" font-weight="700" text-anchor="middle">Armchair</text>
+<text x="355" y="21" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#142F3D" font-weight="700" text-anchor="middle">RAFT estimate</text>
+<text x="461" y="21" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#142F3D" font-weight="700" text-anchor="middle">Final label</text>
+<rect x="221" y="28" width="290" height="31" rx="4" fill="#DFEBFC" stroke="none" stroke-width="1" />
+<text x="254" y="48" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#255DA3" font-weight="700" text-anchor="middle">2</text>
+<text x="355" y="48" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="700" text-anchor="middle">Inconclusive</text>
+<text x="461" y="48" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#255DA3" font-weight="700" text-anchor="middle">moved</text>
+<line x1="286" y1="34" x2="286" y2="53" fill="none" stroke="#FFFFFF" stroke-width="1.3" />
+<line x1="420" y1="34" x2="420" y2="53" fill="none" stroke="#FFFFFF" stroke-width="1.3" />
+<rect x="221" y="64" width="290" height="31" rx="4" fill="#D9F3EC" stroke="none" stroke-width="1" />
+<text x="254" y="84" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#006F69" font-weight="700" text-anchor="middle">3</text>
+<text x="355" y="84" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="700" text-anchor="middle">Relocation</text>
+<text x="461" y="84" font-family="Lato, Arial, sans-serif" font-size="11.5" fill="#006F69" font-weight="700" text-anchor="middle">moved</text>
+<line x1="286" y1="70" x2="286" y2="89" fill="none" stroke="#FFFFFF" stroke-width="1.3" />
+<line x1="420" y1="70" x2="420" y2="89" fill="none" stroke="#FFFFFF" stroke-width="1.3" /></svg>

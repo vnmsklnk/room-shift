@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="264" viewBox="0 0 520 132">
+<rect x="0" y="0" width="520" height="132" rx="9" fill="#F1F6F8" stroke="none" stroke-width="1" />
+<rect x="7" y="7" width="506" height="31" rx="4" fill="#142F3D" stroke="none" stroke-width="1" />
+<text x="64.5" y="26" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">Object</text>
+<text x="157.5" y="26" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">Coverage</text>
+<text x="295.5" y="26" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">Matching result</text>
+<text x="453.5" y="26" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#FFFFFF" font-weight="700" text-anchor="middle">Prediction</text>
+<rect x="7" y="39" width="506" height="28" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<text x="64.5" y="56.6" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#006F69" font-weight="700" text-anchor="middle">Side table 9</text>
+<text x="157.5" y="56.6" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">91%</text>
+<text x="295.5" y="56.6" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">No confirmed relocation</text>
+<text x="453.5" y="56.6" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">removed</text>
+<text x="64.5" y="84.6" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#006F69" font-weight="700" text-anchor="middle">Armchair 2</text>
+<text x="157.5" y="84.6" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">24%</text>
+<text x="295.5" y="84.6" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">New location identified</text>
+<text x="453.5" y="84.6" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">moved</text>
+<rect x="7" y="95" width="506" height="28" rx="4" fill="#FFFFFF" stroke="none" stroke-width="1" />
+<text x="64.5" y="112.6" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#006F69" font-weight="700" text-anchor="middle">Lamp 6</text>
+<text x="157.5" y="112.6" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">4%</text>
+<text x="295.5" y="112.6" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">Insufficient evidence</text>
+<text x="453.5" y="112.6" font-family="Lato, Arial, sans-serif" font-size="10.5" fill="#142F3D" font-weight="400" text-anchor="middle">No event</text></svg>
